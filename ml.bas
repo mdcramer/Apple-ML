@@ -1,248 +1,271 @@
-10 LOMEM: 16384 : REM TOP OF HGR
+10 LOMEM: 16384 : REM top of HGR
 20  HOME : VTAB 21
-40  GOSUB 940 : REM  DRAW AXIS
-50  GOSUB 90 : REM  GENERATE DATA
-60  GOSUB 880 : REM  WAIT FOR KEY
-70  GOSUB 1470 : REM  RUN K-MEANS
-80  END
-90 REM == HYPERPARAMETERS ==
-100 KN% = 2: REM # OF CLASSES
-110 DIM KN%(KN% - 1): REM # OF SAMPLES FROM EACH CLASS
-120 KN%(0) = 5
-130 KN%(1) = 5
-140 REM -- GENERATORS --
-150 REM -- CLASS --> MU-X0, MU-X1, SIG-X0, SIG-X1, RHO --
-160 DIM GE(KN% - 1,5)
-170 REM -- CLASS 0 --
-180 GE(0,0) = 100: REM MU-X0
-190 GE(0,1) = 50: REM MU-X1
-200 GE(0,2) = 30: REM SIG-X0
-210 GE(0,3) = 10: REM SIG-X1
-220 GE(0,4) = 0.5: REM RHO
-230 GE(0,5) = SQR(1 - GE(0,4) ^ 2)
-240 REM -- CLASS 1 --
-250 GE(1,0) = 200: REM MU-X0
-260 GE(1,1) = 100: REM MU-X1
-270 GE(1,2) = 50: REM SIG-X0
-280 GE(1,3) = 25: REM SIG-X1
-290 GE(1,4) = -0.5: REM RHO
-300 GE(1,5) = SQR(1 - GE(1,4) ^ 2)
-310 REM == END HYPERPARAMETERS ==
-320 NS = 0: REM TOTAL # SAMPLES
-330 FOR I = 0 TO KN% - 1
-340   NS = NS + KN%(I)
-350 NEXT
-360 REM -- DATA TABLE --
-370 REM -- # --> X0, X1, Y-HAT, Y --
-380 DIM DS%(NS - 1,3)
-390 REM -- REMAINING SAMPLES COUNT --
-400 DIM RK%(KN% - 1)
-410 FOR I = 0 TO KN% - 1
-420   RK%(I) = KN%(I)
-430 NEXT
-440 DIM P%(2,1) : REM  RANDOM POINTS
-450 REM  == K-MEANS DATA TABLES ==
-460 REM  -- DISTANCE FROM EACH SAMPLE TO EACH CENTROID --
-470 DIM DI(NS - 1,KN% - 1)
-480 REM  -- CENTROID K --> MU-XO, MU-X1, N-K --
-490 DIM KM(KN% - 1,2)
-500 REM  -- CENTROID K --> OLD MU-X0, OLD MU-X1 --
-510 DIM KO(KN% - 1,1)
-520 REM == GENERATE SAMPLES ==
-530 FOR I = 0 TO NS - 1
-540   REM -- ADAPTIVE QUOTA SAMPLING --
-550   REM -- PICK CLASS BASED ON REMAINING SAMPLES TO GENERATE --
-560   P% = RND(1) * (NS - I)
-570   CS = 0: J =0
-580   CS = CS + RK%(J)
-590   K = J: J = J + 1
-600   IF P% >= CS GOTO 580
-610   RK%(J-1) = RK%(J-1) - 1
-620   REM -- GENERATE RANDOM NORMAL VARIABLES Z0, Z1 --
-630   GOSUB 1360
-640   REM -- GENERATE SAMPLE FROM Z0, Z1 --
-650   REM X0 = MU-X0 + SIG-X0 * Z0
-660   X0% = GE(K,0) + GE(K,2) * Z0
-670   REM X1 = MU-X1 + RHO * SIG-X1 * Z0 + SQR(1 - RHO^2) * SIG-X1 * Z1
-680   X1% = GE(K,1) + GE(K,4) * GE(K,3) * Z0 + GE(K,5) * GE(K,3) * Z1
-690   DS%(I,0) = X0%
-700   DS%(I,1) = X1%
-710   DS%(I,2) = K
-720   PRINT I + 1; TAB(5); "SAMPLE "; KN%(K) - RK%(K);
-730   PRINT TAB(16); "IN CLASS "; K;
-740   PRINT " AT ("; X0%; ","; X1%; ")"
-750   ON K + 1 GOSUB 1130,1200: REM PLOT SAMPLE
-760 NEXT
-770 REM == COUNT SAMPLES OF EACH CLASS TO VERIFY RESULT ==
-780 DIM CT%(KN% - 1)
-790 FOR I = 0 TO NS - 1
-800   K = DS%(I,2)
-810   CT%(K) = CT%(K) + 1
+30  GOSUB 2420 : REM Run multiple k-means
+40  END
+
+50 REM == Hyperparameters ==
+60 KN% = 2: REM # of classes
+70 DIM KN%(KN% - 1): REM # of samples for each class
+80 KN%(0) = 5
+90 KN%(1) = 5
+
+100 REM -- Generators --
+110 REM -- class --> mu-X0, mu-X1, sig-X0, sig-X1, rho --
+120 DIM GE(KN% - 1,5)
+130 REM -- CLASS 0 --
+140 GE(0,0) = 100: REM mu-X0
+150 GE(0,1) = 50: REM mu-X1
+160 GE(0,2) = 30: REM sig-X0
+170 GE(0,3) = 10: REM sig-X1
+180 GE(0,4) = 0.5: REM rho
+190 GE(0,5) = SQR(1 - GE(0,4) ^ 2): REM frequently used
+200 REM -- CLASS 1 --
+210 GE(1,0) = 200
+220 GE(1,1) = 100
+230 GE(1,2) = 50
+240 GE(1,3) = 25
+250 GE(1,4) = -0.5
+260 GE(1,5) = SQR(1 - GE(1,4) ^ 2)
+270 REM == End hyperparameters ==
+
+280 NS = 0: REM total # of samples
+290 FOR I = 0 TO KN% - 1
+300   NS = NS + KN%(I)
+310 NEXT
+320 REM -- data table --
+330 REM -- # --> X0, X1, Y-HAT, Y --
+340 DIM DS%(NS - 1,3)
+350 REM -- remaining samples count --
+360 DIM RK%(KN% - 1)
+370 FOR I = 0 TO KN% - 1
+380   RK%(I) = KN%(I)
+390 NEXT
+400 DIM P%(2,1) : REM random points
+
+410 REM  == K-means data tables ==
+420 REM  -- distance from each sample to each centroid --
+430 DIM DI(NS - 1,KN% - 1)
+440 REM  -- centroid K --> mu-XO, mu-X1, n --
+450 DIM KM(KN% - 1,2)
+460 REM  -- centroid K --> old mu-X0, old mu-X1 --
+470 DIM KO(KN% - 1,1)
+480 REM == generate samples ==
+490 FOR I = 0 TO NS - 1
+500   REM -- adaptive quota sampling --
+510   REM -- pick class based on remaining samples --
+520   P% = RND(1) * (NS - I)
+530   CS = 0: J =0
+540   CS = CS + RK%(J)
+550   K = J: J = J + 1
+560   IF P% >= CS GOTO 540
+570   RK%(J-1) = RK%(J-1) - 1
+580   REM -- generate random normal Z0, Z1 --
+590   GOSUB 1240
+600   REM -- generate sample from Z0, Z1 --
+610   REM X0 = mu-X0 + sig-X0 * Z0
+620   X0% = GE(K,0) + GE(K,2) * Z0
+630   REM X1 = mu-X1 + rho * sig-X1 * Z0 + sqr(1 - rho^2) * sig-X1 * Z1
+640   X1% = GE(K,1) + GE(K,4) * GE(K,3) * Z0 + GE(K,5) * GE(K,3) * Z1
+650   DS%(I,0) = X0%
+660   DS%(I,1) = X1%
+670   DS%(I,2) = K
+680   PRINT I + 1; TAB(5); "SAMPLE "; KN%(K) - RK%(K);
+690   PRINT TAB(16); "IN CLASS "; K;
+700   PRINT " AT ("; X0%; ","; X1%; ")"
+710   ON K + 1 GOSUB 1090,1160: REM plot sample
+720 NEXT
+
+730 REM == count samples of each class ==
+740 DIM CT%(KN% - 1)
+750 FOR I = 0 TO NS - 1
+760   K = DS%(I,2)
+770   CT%(K) = CT%(K) + 1
+780 NEXT
+790 PRINT "TOTAL SAMPLES FOR EACH CLASS:"
+800 FOR I = 0 TO KN% - 1
+810   PRINT CT%(I); TAB(5); "SAMPLES IN CLASS "; I
 820 NEXT
-830 PRINT "TOTAL SAMPLES FOR EACH CLASS:"
-840 FOR I = 0 TO KN% - 1
-850   PRINT CT%(I); TAB(5); "SAMPLES IN CLASS "; I
-860 NEXT
-870 RETURN
-880 REM  == WAIT FOR KEYSTROKE ==
-890 PRINT "TYPE ANY KEY TO CONTINUE..."
-900 POKE 49168,0 : REM  CLEAR BUFFER
-910 IF PEEK(49152) < 128 GOTO 910
-920 POKE 49168,0
-930 RETURN
-940 REM  == SET GRAPHICS AND DRAW AXES WITH TICK MARKS ==
-950 HGR : HCOLOR=7
-960 HPLOT 0,159 TO 279,159
-970 HPLOT 0,159 TO 0,0
-980 J = 0
-990 FOR I = 159 TO 0 STEP -10
-1000   HPLOT 0,I TO 1,I
-1010   IF J / 5 = INT(J / 5) THEN HPLOT 0,I TO 2,I
-1020   IF J / 10 = INT(J / 10) THEN HPLOT 0,I TO 3,I
-1030   J = J + 1
-1040 NEXT I
-1050 J = 0
-1060 FOR I = 0 TO 279 STEP 10
-1070   HPLOT I,159 TO I,158
-1080   IF J / 5 = INT(J / 5) THEN HPLOT I,159 TO I,157
-1090   IF J / 10 = INT(J / 10) THEN HPLOT I,159 TO I,156
-1100   J = J + 1
-1110 NEXT I
-1120 RETURN
-1130 REM == DRAW + AT X0, X1 ==
-1140 X1% = 159 - X1%
-1150 IF X0% < 1 OR X0% > 270 THEN RETURN
-1160 IF X1% < 1 OR X1% > 150 THEN RETURN
-1170 HPLOT X0% - 1,X1% TO X0% + 1,X1%
-1180 HPLOT X0%,X1% - 1 TO X0%,X1% + 1
-1190 RETURN
-1200 REM == DRAW BOX AT X0, X1 ==
-1210 X1% = 159 - X1%
-1220 IF X0% < 1 OR X0% > 270 THEN RETURN
-1230 IF X1% < 1 OR X1% > 150 THEN RETURN
-1240 HPLOT X0% - 1,X1% - 1 TO X0% + 1,X1% - 1
-1250 HPLOT X0% - 1,X1%: HPLOT X0% + 1,X1%
-1260 HPLOT X0% - 1,X1% + 1 TO X0% + 1,X1% + 1
-1270 RETURN
-1280 REM == BOX-MUELLER TRANSFORM (Slower) ==
-1290 U1 = RND(1)
-1300 U2 = RND(1)
-1310 R = SQR(-2 * LOG(U1))
-1320 TH = 6.28318531 * U2: REM 2 * PI * U2
-1330 Z0 = R * COS(TH)
-1340 Z1 = R * SIN(TH)
-1350 RETURN
-1360 REM == IRWIN-HALL DISTRIBUTION ==
-1370 Z0 = -6:Z1 = -6
-1380 FOR Z = 1 TO 12
-1390   Z0 = Z0 + RND(1)
-1400   Z1 = Z1 + RND(1)
-1410 NEXT
-1420 RETURN
-1430 REM == RANDOM GEN SPEED TEST ==
-1440 FOR I = 1 TO 500
-1450   GOSUB 1360
+830 RETURN
+
+840 REM  == wait for keystroke ==
+850 PRINT "TYPE ANY KEY TO CONTINUE..."
+860 POKE 49168,0 : REM clear buffer
+870 IF PEEK(49152) < 128 GOTO 870
+880 POKE 49168,0
+890 RETURN
+
+900 REM  == draw axes with tick marks ==
+910 HGR : HCOLOR=7
+920 HPLOT 0,159 TO 279,159
+930 HPLOT 0,159 TO 0,0
+940 J = 0
+950 FOR I = 159 TO 0 STEP -10
+960   HPLOT 0,I TO 1,I
+970   IF J / 5 = INT(J / 5) THEN HPLOT 0,I TO 2,I
+980   IF J / 10 = INT(J / 10) THEN HPLOT 0,I TO 3,I
+990   J = J + 1
+1000 NEXT I
+1010 J = 0
+1020 FOR I = 0 TO 279 STEP 10
+1030   HPLOT I,159 TO I,158
+1040   IF J / 5 = INT(J / 5) THEN HPLOT I,159 TO I,157
+1050   IF J / 10 = INT(J / 10) THEN HPLOT I,159 TO I,156
+1060   J = J + 1
+1070 NEXT I
+1080 RETURN
+
+1090 REM == draw + at X0, X1 ==
+1100 X1% = 159 - X1%
+1110 IF X0% < 1 OR X0% > 270 THEN RETURN
+1120 IF X1% < 1 OR X1% > 150 THEN RETURN
+1130 HPLOT X0% - 1,X1% TO X0% + 1,X1%
+1140 HPLOT X0%,X1% - 1 TO X0%,X1% + 1
+1150 RETURN
+1160 REM == draw box at X0, X1 ==
+1170 X1% = 159 - X1%
+1180 IF X0% < 1 OR X0% > 270 THEN RETURN
+1190 IF X1% < 1 OR X1% > 150 THEN RETURN
+1200 HPLOT X0% - 1,X1% - 1 TO X0% + 1,X1% - 1
+1210 HPLOT X0% - 1,X1%: HPLOT X0% + 1,X1%
+1220 HPLOT X0% - 1,X1% + 1 TO X0% + 1,X1% + 1
+1230 RETURN
+
+1240 REM == Box-Muller Transform ==
+1250 U1 = RND(1)
+1260 U2 = RND(1)
+1270 R = SQR(-2 * LOG(U1))
+1280 TH = 6.28318531 * U2: REM 2 * PI * U2
+1290 Z0 = R * COS(TH)
+1300 Z1 = R * SIN(TH)
+1310 RETURN
+
+1320 REM  == K-means ==
+1330 PRINT "RUN K-MEANS"
+1340 KI% = 0: REM iteration count
+1350 REM  -- clear predictions --
+1360 FOR I = 0 TO NS - 1
+1370   DS%(I,3) = 0
+1380 NEXT
+1390 REM  -- initialize centroids --
+1400 FOR I = 0 TO KN% - 1
+1410   J = INT(RND(1) * NS)
+1420   IF DS%(J,3) = 1 GOTO 1410
+1430   KM(I,0) = DS%(J,0)
+1440   KM(I,1) = DS%(J,1)
+1450   DS%(J,3) = 1
 1460 NEXT
-1470 REM  == K-MEANS ==
-1480 PRINT "RUN K-MEANS"
-1490 REM  -- CLEAR PREDICTIONS --
-1500 FOR I = 0 TO NS - 1
-1510   DS%(I,3) = 0
-1520 NEXT I
-1530 REM  -- INITIALIZE CENTROIDS --
-1540 FOR I = 0 TO KN% - 1
-1550   J = INT(RND(1) * NS)
-1560   IF DS%(J,3) = 1 GOTO 1550
-1570   KM(I,0) = DS%(J,0)
-1580   KM(I,1) = DS%(J,1)
-1590   DS%(J,3) = 1
-1600 NEXT I
-1610 REM  -- DRAW LINES BETWEEN CENTROIDS --
-1620 FOR I = 1 TO KN% - 1
-1630   HPLOT KM(I-1,0), 159-KM(I-1,1) TO KM(I,0), 159-KM(I,1)
-1640 NEXT I
-1650 GOSUB 2190: REM  DRAW DECISION BOUNDARIES
-1660 REM  -- COMPUTE ASSIGNMENTS --
-1670 FOR I = 0 TO NS - 1
-1680   PRINT "POINT ";I;" AT ";DS%(I,0);",";DS%(I,1);" ";
-1690   FOR J = 0 TO KN% - 1
-1700     DI(I,J) = (DS%(I,0)-KM(J,0))^2 + (DS%(I,1)-KM(J,1))^2
-1710     REM IF J >0 AND (DI(I,J) < DI(I,DS%(I,3))) THEN DS%(I,3) = J
-1720   NEXT J
-1730   DS%(I,3) = 0
-1740   FOR J = 0 TO KN% - 1
-1750    IF DI(I,J) < DI(I,DS%(I,3)) THEN DS%(I,3) = J
-1760   NEXT J
-1770   PRINT " -> ";DS%(I,3);" Y^=";DS%(I,2)
-1780 NEXT I
-1790 REM  -- COMPUTE ACCURACY --
-1800 CT = 0
+1470 KI% = KI% + 1
+1480 REM  -- draw lines between centroids --
+1490 FOR I = 1 TO KN% - 1
+1500   HPLOT KM(I-1,0), 159-KM(I-1,1) TO KM(I,0), 159-KM(I,1)
+1510 NEXT
+1520 GOSUB 2110: REM draw decision boundaries
+1530 REM  -- compute assignments --
+1540 FOR I = 0 TO NS - 1
+1550   PRINT "POINT ";I;" AT ";DS%(I,0);",";DS%(I,1);" ";
+1560   FOR J = 0 TO KN% - 1
+1570     DI(I,J) = (DS%(I,0)-KM(J,0))^2 + (DS%(I,1)-KM(J,1))^2
+1580     REM IF J >0 AND (DI(I,J) < DI(I,DS%(I,3))) THEN DS%(I,3) = J
+1590   NEXT J
+1600   DS%(I,3) = 0
+1610   FOR J = 0 TO KN% - 1
+1620    IF DI(I,J) < DI(I,DS%(I,3)) THEN DS%(I,3) = J
+1630   NEXT J
+1640   PRINT " -> ";DS%(I,3);" Y^=";DS%(I,2)
+1650 NEXT I
+1660 REM  -- compute accuracy --
+1670 CT = 0
+1680 FOR I = 0 TO NS - 1
+1690   IF DS%(I,2) = DS%(I,3) THEN CT = CT + 1
+1700 NEXT
+1710 A = CT / NS
+1720 IF A < 0.5 THEN A = 1 - A
+1730 A = INT(A*10000+0.5)/100
+1740 PRINT "ACCURACY = "; A;"%"
+1750 REM  -- compute new centroids --
+1760 FOR J = 0 TO KN% - 1
+1770   KO(J,0) = KM(J,0)
+1780   KO(J,1) = KM(J,1)
+1790   KM(J,0) = 0: KM(J,1) = 0:KM(J,2) = 0
+1800 NEXT
 1810 FOR I = 0 TO NS - 1
-1820   IF DS%(I,2) = DS%(I,3) THEN CT = CT + 1
-1830 NEXT I
-1840 A = CT / NS
-1850 IF A < 0.5 THEN A = 1 - A
-1860 PRINT "ACCURACY = "; INT(A*10000+0.5)/100;"%"
-1870 REM  -- COMPUTE CENTROIDS --
-1880 FOR J = 0 TO KN% - 1
-1890   KO(J,0) = KM(J,0)
-1900   KO(J,1) = KM(J,1)
-1910   KM(J,0) = 0: KM(J,1) = 0:KM(J,2) = 0
-1920 NEXT
-1930 FOR I = 0 TO NS - 1
-1940   Y = DS%(I,3)
-1950   KM(Y,0) = KM(Y,0) + DS%(I,0)
-1960   KM(Y,1) = KM(Y,1) + DS%(I,1)
-1970   KM(Y,2) = KM(Y,2) + 1
-1980 NEXT
-1990 FOR I = 0 TO KN% - 1
-2000   KM(I,0) = KM(I,0) / KM(I,2)
-2010   KM(I,1) = KM(I,1) / KM(I,2)
-2020 NEXT
-2030 REM  -- DETERMINE CONVERGENCE --
-2040 DI = 0
-2050 FOR I = 0 TO KN% - 1
-2060   DI = DI + (KM(I,0) - KO(I,0)) ^ 2 + (KM(I,1) - KO(I,1)) ^ 2
-2070 NEXT
-2080 IF DI > 0.01 THEN GOTO 1610: REM REPEAT IF NOT CONVERGED
-2090 PRINT "K-MEANS CONVERGED!"
-2100 REM  -- CLEAR GRAPHICS AND REDRAW WITH DECISION BOUNDARIES --
-2110 GOSUB 940: REM DRAW AXIS
-2120 REM  -- DRAW SAMPLES --
-2130 FOR I = 0 TO NS - 1
-2140   X0% = DS%(I,0)
-2150   X1% = DS%(I,1)
-2160   K = DS%(I,2)
-2170   ON K + 1 GOSUB 1130,1200
+1820   Y = DS%(I,3)
+1830   KM(Y,0) = KM(Y,0) + DS%(I,0)
+1840   KM(Y,1) = KM(Y,1) + DS%(I,1)
+1850   KM(Y,2) = KM(Y,2) + 1
+1860 NEXT
+1870 FOR I = 0 TO KN% - 1
+1880   KM(I,0) = KM(I,0) / KM(I,2)
+1890   KM(I,1) = KM(I,1) / KM(I,2)
+1900 NEXT
+1910 REM  -- determine convergence --
+1920 DI = 0
+1930 FOR I = 0 TO KN% - 1
+1940   DI = DI + (KM(I,0) - KO(I,0)) ^ 2 + (KM(I,1) - KO(I,1)) ^ 2
+1950 NEXT
+1960 IF DI > 0.01 THEN GOTO 1470: REM repeat if not converged
+1970 PRINT "K-MEANS CONVERGED!"
+1980 REM  -- clear graphics and redraw with decision boundaries --
+1990 GOSUB 900: REM draw axes
+2000 GOSUB 2040: REM draw samples
+2010 GOSUB 2110: REM draw decision boundaries
+2020 RETURN
+2030 REM  -- draw samples --
+2040 FOR I = 0 TO NS - 1
+2050   X0% = DS%(I,0)
+2060   X1% = DS%(I,1)
+2070   K = DS%(I,2)
+2080   ON K + 1 GOSUB 1090,1160
+2090 NEXT
+2100 RETURN
+2110 REM  -- draw decision boundaries --
+2120 FOR I = 1 TO KN% - 1
+2130   M = 1E6
+2140   IF KM(I - 1,1) - KM(I,1) <> 0 THEN M = -1 * (KM(I - 1,0) - KM(I,0)) / (KM(I - 1,1) - KM(I,1))
+2150   P%(0,0) = (KM(I,0) - KM(I - 1,0)) / 2 + KM(I - 1,0)
+2160   P%(0,1) = (KM(I,1) - KM(I - 1,1)) / 2 + KM(I - 1,1)
+2170   GOSUB 2200
 2180 NEXT
-2190 REM  -- DRAW DECISION BOUNDARIES --
-2200 FOR I = 1 TO KN% - 1
-2210   M = 1E6
-2220   IF KM(I - 1,1) - KM(I,1) <> 0 THEN M = -1 * (KM(I - 1,0) - KM(I,0)) / (KM(I - 1,1) - KM(I,1))
-2230   P%(0,0) = (KM(I,0) - KM(I - 1,0)) / 2 + KM(I - 1,0)
-2240   P%(0,1) = (KM(I,1) - KM(I - 1,1)) / 2 + KM(I - 1,1)
-2250   GOSUB 2280
-2260 NEXT
-2270 RETURN
-2280 REM  -- DRAW LINE FROM SLOPE AND POINT --
-2290 NX = 1 : REM  -- REM NUMBER OF INTERSECTIONS --
-2300 IF ABS(M) > 1E5 THEN GOSUB 2440 : GOTO 2410 : REM  VERTICAL LINE
-2310 P%(NX,1) = M * (10 - P%(0,0)) + P%(0,1)
-2320 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 10 : NX = NX + 1
-2330 P%(NX,1) = M * (269 - P%(0,0)) + P%(0,1)
-2340 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 269 : NX = NX + 1
-2350 IF NX = 3 THEN GOTO 2410
-2360 IF M <> 0 THEN P%(NX,0) = (10 - P%(0,1)) / M + P%(0,0)
-2370 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 10 : NX = NX + 1
-2380 IF NX = 3 THEN GOTO 2410
-2390 IF M <> 0 THEN P%(NX,0) = (149 - P%(0,1)) / M + P%(0,0)
-2400 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 149 : NX = NX + 1
-2410 REM  -- DRAW LINE --
-2420 IF NX = 3 THEN HPLOT P%(1,0),159 - P%(1,1) TO P%(2,0),159 - P%(2,1)
-2430 RETURN
-2440 REM  -- VERTICAL LINE --
-2450 P%(1,0) = P%(0,0)
-2460 P%(2,0) = P%(0,0)
-2470 P%(1,1) = 10
-2480 P%(2,1) = 269
-2490 RETURN
+2190 RETURN
+2200 REM  -- draw line from slope and point --
+2210 NX = 1 : REM number of intersections
+2220 IF ABS(M) > 1E5 THEN GOSUB 2360 : GOTO 2330 : REM vertical line
+2230 P%(NX,1) = M * (10 - P%(0,0)) + P%(0,1)
+2240 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 10 : NX = NX + 1
+2250 P%(NX,1) = M * (269 - P%(0,0)) + P%(0,1)
+2260 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 269 : NX = NX + 1
+2270 IF NX = 3 THEN GOTO 2330
+2280 IF M <> 0 THEN P%(NX,0) = (10 - P%(0,1)) / M + P%(0,0)
+2290 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 10 : NX = NX + 1
+2300 IF NX = 3 THEN GOTO 2330
+2310 IF M <> 0 THEN P%(NX,0) = (149 - P%(0,1)) / M + P%(0,0)
+2320 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 149 : NX = NX + 1
+2330 REM  -- DRAW LINE --
+2340 IF NX = 3 THEN HPLOT P%(1,0),159 - P%(1,1) TO P%(2,0),159 - P%(2,1)
+2350 RETURN
+2360 REM  -- vertical line --
+2370 P%(1,0) = P%(0,0)
+2380 P%(2,0) = P%(0,0)
+2390 P%(1,1) = 10
+2400 P%(2,1) = 269
+2410 RETURN
+
+2420 REM == Run multiple k-means ==
+2430 NI = 5: REM # of iterations
+2440 DIM IT(NI,1): REM store results
+2450 GOSUB 900 : REM draw axes
+2460 GOSUB 50 : REM generate data
+2470 FOR L = 1 TO NI
+2480   GOSUB 900
+2490   GOSUB 2040: REM draw samples
+2500   GOSUB 1320: REM run k-means
+2510   IT(L,0) = A
+2520   IT(L,1) = KI%
+2530   PRINT "RUN "; L; ": ACC = "; A; "% IN "; KI%; " ITERS"
+2540 NEXT L
+2550 TEXT
+2560 PRINT: PRINT "SUMMARY OF K-MEANS RUNS:"
+2570 FOR L = 1 TO NI
+2580  PRINT "RUN "; L; ": ACC = "; IT(L,0); "% IN "; IT(L,1); " ITERS"
+2590 NEXT L
+2600 RETURN
