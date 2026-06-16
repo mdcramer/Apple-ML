@@ -1,13 +1,13 @@
 10 LOMEM: 16384 : REM top of HGR
 20  HOME : VTAB 21
-30  GOSUB 2420 : REM Run multiple k-means
+30  GOSUB 2390 : REM Run multiple k-means
 40  END
 
 50 REM == Hyperparameters ==
 60 KN% = 2: REM # of classes
 70 DIM KN%(KN% - 1): REM # of samples for each class
-80 KN%(0) = 5
-90 KN%(1) = 5
+80 KN%(0) = 10
+90 KN%(1) = 15
 
 100 REM -- Generators --
 110 REM -- class --> mu-X0, mu-X1, sig-X0, sig-X1, rho --
@@ -159,113 +159,110 @@
 1490 FOR I = 1 TO KN% - 1
 1500   HPLOT KM(I-1,0), 159-KM(I-1,1) TO KM(I,0), 159-KM(I,1)
 1510 NEXT
-1520 GOSUB 2110: REM draw decision boundaries
+1520 GOSUB 2080: REM draw decision boundaries
 1530 REM  -- compute assignments --
 1540 FOR I = 0 TO NS - 1
-1550   PRINT "POINT ";I;" AT ";DS%(I,0);",";DS%(I,1);" ";
-1560   FOR J = 0 TO KN% - 1
-1570     DI(I,J) = (DS%(I,0)-KM(J,0))^2 + (DS%(I,1)-KM(J,1))^2
-1580     REM IF J >0 AND (DI(I,J) < DI(I,DS%(I,3))) THEN DS%(I,3) = J
-1590   NEXT J
-1600   DS%(I,3) = 0
-1610   FOR J = 0 TO KN% - 1
-1620    IF DI(I,J) < DI(I,DS%(I,3)) THEN DS%(I,3) = J
-1630   NEXT J
-1640   PRINT " -> ";DS%(I,3);" Y^=";DS%(I,2)
-1650 NEXT I
-1660 REM  -- compute accuracy --
-1670 CT = 0
-1680 FOR I = 0 TO NS - 1
-1690   IF DS%(I,2) = DS%(I,3) THEN CT = CT + 1
-1700 NEXT
-1710 A = CT / NS
-1720 IF A < 0.5 THEN A = 1 - A
-1730 A = INT(A*10000+0.5)/100
-1740 PRINT "ACCURACY = "; A;"%"
-1750 REM  -- compute new centroids --
-1760 FOR J = 0 TO KN% - 1
-1770   KO(J,0) = KM(J,0)
-1780   KO(J,1) = KM(J,1)
-1790   KM(J,0) = 0: KM(J,1) = 0:KM(J,2) = 0
-1800 NEXT
-1810 FOR I = 0 TO NS - 1
-1820   Y = DS%(I,3)
-1830   KM(Y,0) = KM(Y,0) + DS%(I,0)
-1840   KM(Y,1) = KM(Y,1) + DS%(I,1)
-1850   KM(Y,2) = KM(Y,2) + 1
-1860 NEXT
-1870 FOR I = 0 TO KN% - 1
-1880   KM(I,0) = KM(I,0) / KM(I,2)
-1890   KM(I,1) = KM(I,1) / KM(I,2)
-1900 NEXT
-1910 REM  -- determine convergence --
-1920 DI = 0
-1930 FOR I = 0 TO KN% - 1
-1940   DI = DI + (KM(I,0) - KO(I,0)) ^ 2 + (KM(I,1) - KO(I,1)) ^ 2
-1950 NEXT
-1960 IF DI > 0.01 THEN GOTO 1470: REM repeat if not converged
-1970 PRINT "K-MEANS CONVERGED!"
-1980 REM  -- clear graphics and redraw with decision boundaries --
-1990 GOSUB 900: REM draw axes
-2000 GOSUB 2040: REM draw samples
-2010 GOSUB 2110: REM draw decision boundaries
-2020 RETURN
-2030 REM  -- draw samples --
-2040 FOR I = 0 TO NS - 1
-2050   X0% = DS%(I,0)
-2060   X1% = DS%(I,1)
-2070   K = DS%(I,2)
-2080   ON K + 1 GOSUB 1090,1160
-2090 NEXT
-2100 RETURN
-2110 REM  -- draw decision boundaries --
-2120 FOR I = 1 TO KN% - 1
-2130   M = 1E6
-2140   IF KM(I - 1,1) - KM(I,1) <> 0 THEN M = -1 * (KM(I - 1,0) - KM(I,0)) / (KM(I - 1,1) - KM(I,1))
-2150   P%(0,0) = (KM(I,0) - KM(I - 1,0)) / 2 + KM(I - 1,0)
-2160   P%(0,1) = (KM(I,1) - KM(I - 1,1)) / 2 + KM(I - 1,1)
-2170   GOSUB 2200
-2180 NEXT
-2190 RETURN
-2200 REM  -- draw line from slope and point --
-2210 NX = 1 : REM number of intersections
-2220 IF ABS(M) > 1E5 THEN GOSUB 2360 : GOTO 2330 : REM vertical line
-2230 P%(NX,1) = M * (10 - P%(0,0)) + P%(0,1)
-2240 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 10 : NX = NX + 1
-2250 P%(NX,1) = M * (269 - P%(0,0)) + P%(0,1)
-2260 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 269 : NX = NX + 1
-2270 IF NX = 3 THEN GOTO 2330
-2280 IF M <> 0 THEN P%(NX,0) = (10 - P%(0,1)) / M + P%(0,0)
-2290 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 10 : NX = NX + 1
-2300 IF NX = 3 THEN GOTO 2330
-2310 IF M <> 0 THEN P%(NX,0) = (149 - P%(0,1)) / M + P%(0,0)
-2320 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 149 : NX = NX + 1
-2330 REM  -- DRAW LINE --
-2340 IF NX = 3 THEN HPLOT P%(1,0),159 - P%(1,1) TO P%(2,0),159 - P%(2,1)
-2350 RETURN
-2360 REM  -- vertical line --
-2370 P%(1,0) = P%(0,0)
-2380 P%(2,0) = P%(0,0)
-2390 P%(1,1) = 10
-2400 P%(2,1) = 269
-2410 RETURN
+1550   DS%(I,3) = 0
+1560   PRINT "POINT ";I;" AT ";DS%(I,0);",";DS%(I,1);" ";
+1570   FOR J = 0 TO KN% - 1
+1580     DI(I,J) = (DS%(I,0)-KM(J,0))^2 + (DS%(I,1)-KM(J,1))^2
+1590     IF DI(I,J) < DI(I,DS%(I,3)) THEN DS%(I,3) = J
+1600   NEXT J
+1610   PRINT " -> ";DS%(I,3);" Y^=";DS%(I,2)
+1620 NEXT I
+1630 REM  -- compute accuracy --
+1640 CT = 0
+1650 FOR I = 0 TO NS - 1
+1660   IF DS%(I,2) = DS%(I,3) THEN CT = CT + 1
+1670 NEXT
+1680 A = CT / NS
+1690 IF A < 0.5 THEN A = 1 - A
+1700 A = INT(A*10000+0.5)/100
+1710 PRINT "ACCURACY = "; A;"%"
+1720 REM  -- compute new centroids --
+1730 FOR J = 0 TO KN% - 1
+1740   KO(J,0) = KM(J,0)
+1750   KO(J,1) = KM(J,1)
+1760   KM(J,0) = 0: KM(J,1) = 0:KM(J,2) = 0
+1770 NEXT
+1780 FOR I = 0 TO NS - 1
+1790   Y = DS%(I,3)
+1800   KM(Y,0) = KM(Y,0) + DS%(I,0)
+1810   KM(Y,1) = KM(Y,1) + DS%(I,1)
+1820   KM(Y,2) = KM(Y,2) + 1
+1830 NEXT
+1840 FOR I = 0 TO KN% - 1
+1850   KM(I,0) = KM(I,0) / KM(I,2)
+1860   KM(I,1) = KM(I,1) / KM(I,2)
+1870 NEXT
+1880 REM  -- determine convergence --
+1890 DI = 0
+1900 FOR I = 0 TO KN% - 1
+1910   DI = DI + (KM(I,0) - KO(I,0)) ^ 2 + (KM(I,1) - KO(I,1)) ^ 2
+1920 NEXT
+1930 IF DI > 0.01 THEN GOTO 1470: REM repeat if not converged
+1940 PRINT "K-MEANS CONVERGED!"
+1950 REM  -- clear graphics and redraw with decision boundaries --
+1960 GOSUB 900: REM draw axes
+1970 GOSUB 2010: REM draw samples
+1980 GOSUB 2080: REM draw decision boundaries
+1990 RETURN
+2000 REM  -- draw samples --
+2010 FOR I = 0 TO NS - 1
+2020   X0% = DS%(I,0)
+2030   X1% = DS%(I,1)
+2040   K = DS%(I,2)
+2050   ON K + 1 GOSUB 1090,1160
+2060 NEXT
+2070 RETURN
+2080 REM  -- draw decision boundaries --
+2090 FOR I = 1 TO KN% - 1
+2100   M = 1E6
+2110   IF KM(I - 1,1) - KM(I,1) <> 0 THEN M = -1 * (KM(I - 1,0) - KM(I,0)) / (KM(I - 1,1) - KM(I,1))
+2120   P%(0,0) = (KM(I,0) - KM(I - 1,0)) / 2 + KM(I - 1,0)
+2130   P%(0,1) = (KM(I,1) - KM(I - 1,1)) / 2 + KM(I - 1,1)
+2140   GOSUB 2170
+2150 NEXT
+2160 RETURN
+2170 REM  -- draw line from slope and point --
+2180 NX = 1 : REM number of intersections
+2190 IF ABS(M) > 1E5 THEN GOSUB 2330 : GOTO 2300 : REM vertical line
+2200 P%(NX,1) = M * (10 - P%(0,0)) + P%(0,1)
+2210 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 10 : NX = NX + 1
+2220 P%(NX,1) = M * (269 - P%(0,0)) + P%(0,1)
+2230 IF P%(NX,1) > 10 AND P%(NX,1) < 149 THEN P%(NX,0) = 269 : NX = NX + 1
+2240 IF NX = 3 THEN GOTO 2300
+2250 IF M <> 0 THEN P%(NX,0) = (10 - P%(0,1)) / M + P%(0,0)
+2260 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 10 : NX = NX + 1
+2270 IF NX = 3 THEN GOTO 2300
+2280 IF M <> 0 THEN P%(NX,0) = (149 - P%(0,1)) / M + P%(0,0)
+2290 IF M <> 0 AND P%(NX,0) > 10 AND P%(NX,0) < 269 THEN P%(NX,1) = 149 : NX = NX + 1
+2300 REM  -- DRAW LINE --
+2310 IF NX = 3 THEN HPLOT P%(1,0),159 - P%(1,1) TO P%(2,0),159 - P%(2,1)
+2320 RETURN
+2330 REM  -- vertical line --
+2340 P%(1,0) = P%(0,0)
+2350 P%(2,0) = P%(0,0)
+2360 P%(1,1) = 10
+2370 P%(2,1) = 269
+2380 RETURN
 
-2420 REM == Run multiple k-means ==
-2430 NI = 5: REM # of iterations
-2440 DIM IT(NI,1): REM store results
-2450 GOSUB 900 : REM draw axes
-2460 GOSUB 50 : REM generate data
-2470 FOR L = 1 TO NI
-2480   GOSUB 900
-2490   GOSUB 2040: REM draw samples
-2500   GOSUB 1320: REM run k-means
-2510   IT(L,0) = A
-2520   IT(L,1) = KI%
-2530   PRINT "RUN "; L; ": ACC = "; A; "% IN "; KI%; " ITERS"
-2540 NEXT L
-2550 TEXT
-2560 PRINT: PRINT "SUMMARY OF K-MEANS RUNS:"
-2570 FOR L = 1 TO NI
-2580  PRINT "RUN "; L; ": ACC = "; IT(L,0); "% IN "; IT(L,1); " ITERS"
-2590 NEXT L
-2600 RETURN
+2390 REM == Run multiple k-means ==
+2400 NI = 5: REM # of iterations
+2410 DIM IT(NI,1): REM store results
+2420 GOSUB 900 : REM draw axes
+2430 GOSUB 50 : REM generate data
+2440 FOR L = 1 TO NI
+2450   GOSUB 900
+2460   GOSUB 2010: REM draw samples
+2470   GOSUB 1320: REM run k-means
+2480   IT(L,0) = A
+2490   IT(L,1) = KI%
+2500   PRINT "RUN "; L; ": ACC = "; A; "% IN "; KI%; " ITERS"
+2510 NEXT L
+2520 TEXT
+2530 PRINT: PRINT "SUMMARY OF K-MEANS RUNS:"
+2540 FOR L = 1 TO NI
+2550  PRINT "RUN "; L; ": ACC = "; IT(L,0); "% IN "; IT(L,1); " ITERS"
+2560 NEXT L
+2570 RETURN

@@ -16,7 +16,7 @@ A K-Means clustering implementation written entirely in Applesoft BASIC, running
 
 - Generates synthetic 2D data sampled from bivariate Gaussian distributions
 - Runs K-Means clustering multiple times to convergence (analyzing algorithm behavior across random initializations)
-- Visualizes each clustering result (data points, centroids, and decision boundaries) in Apple II+ high-resolution graphics (280×160 pixels)
+- Visualizes each clustering result (data points, centroids, and decision boundaries) in Apple ]\[+ high-resolution graphics (280×160 pixels)
 - Reports accuracy and iteration counts for each run
 
 Everything fits in a single `ml.bas` file.

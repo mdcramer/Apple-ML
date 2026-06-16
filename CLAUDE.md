@@ -26,7 +26,7 @@ The program is self-contained — it generates synthetic 2D data, then runs K-Me
 The program is entirely procedural Apple BASIC, organized into GOSUB subroutines by line number range:
 
 | Line Range | Purpose |
-|------------|---------|
+|:----------:|---------|
 | 50–270 | Hyperparameter configuration (class count, sample counts, μ, σ, ρ per class) |
 | 280–830 | Data generation — bivariate Gaussian sampling with adaptive quota |
 | 900–1080 | Graphics: draw Cartesian axes with tick marks |
@@ -39,7 +39,7 @@ The program is entirely procedural Apple BASIC, organized into GOSUB subroutines
 
 ## Key Data Structures
 
-- `GE(class, param)` — generator config: μx0, μx1, σx0, σx1, ρ, √(1-ρ²) per class
+- `GE(class, param)` — generator config: μ_x0, μ_x1, σ_x0, σ_x1, ρ, √(1-ρ²) per class
 - `DS%(sample, col)` — dataset: x0, x1, true class label, predicted class label
 - `KM(centroid, val)` — centroid state: μx0, μx1, point count
 - `DI(sample, centroid)` — Euclidean distance matrix (squared distances)
