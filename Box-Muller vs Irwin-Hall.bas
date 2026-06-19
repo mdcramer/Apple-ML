@@ -6,15 +6,15 @@
 50 REM -- ... use a stopwatch  --
 
 60 REM -- On AppleWin Apple ][+ emulator with 1000 iterations...
-70 REM -- Box-Muller takes 3m4s and
-80 REM -- Irwin-Hall takes 3m7s --
-90 REM -- This estimates that they are equally fast --
-100 REM -- When changing the order of the subroutines...
-110 REM -- Box-Muller takes 3m1s and
-120 REM -- Irwin-Hall takes 3m4s --
-130 REM -- On the Apple ][+ hardware ...
-140 REM -- Box-Muller takes 2m59s and
-150 REM -- Irwin-Hall takes 3m2s --
+70 REM --   Box-Muller takes 3m4s
+80 REM --   Irwin-Hall takes 3m7s --
+90 REM -- When changing the order of the subroutines...
+100 REM --   Box-Muller takes 3m1s
+110 REM --   Irwin-Hall takes 3m4s --
+120 REM -- On the Apple ][+ hardware ...
+130 REM --   Box-Muller takes 2m59s
+140 REM --   Irwin-Hall takes 3m2s --
+150 REM -- Conclusion: execution time is very similar --
 
 160 PRINT "BOX-MULLER VS IRWIN-HALL SPEED TEST"
 170 PRINT "RUN BOX-MULLER... BEEP AT END"
@@ -35,7 +35,7 @@
 310 U1 = RND(1)
 320 U2 = RND(1)
 330 R = SQR(-2 * LOG(U1))
-340 TH = 6.28318531 * U2: REM 2 * PI * U2
+340 TH = 6.28318531 * U2: REM 2 * pi * U2
 350 Z0 = R * COS(TH)
 360 Z1 = R * SIN(TH)
 370 RETURN
