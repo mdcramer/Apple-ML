@@ -1,4 +1,4 @@
-10 LOMEM: 16384 : REM top of HGR
+10 LOMEM: 16400 : REM 16 bytes over HGR
 20 HGR : HCOLOR=7
 30 DEF FN H(Z) = (Z >= 0) * (Z < 280): REM X in range
 40 DEF FN V(Z) = (Z >= 0) * (Z < 160): REM Y in range
@@ -35,13 +35,13 @@
 340 GE(1,5) = SQR(1 - GE(1,4) ^ 2)
 350 REM == End hyperparameters ==
 
-360 NS = 0: REM total # of samples
+360 NS% = 0: REM total # of samples
 370 FOR I = 0 TO KN% - 1
-380   NS = NS + KN%(I)
+380   NS% = NS% + KN%(I)
 390 NEXT
 400 REM -- data table --
 410 REM -- # --> X0, X1, Y-HAT, Y --
-420 DIM DS%(NS - 1,3)
+420 DIM DS%(NS% - 1,3)
 430 REM -- remaining samples count --
 440 DIM RK%(KN% - 1)
 450 FOR I = 0 TO KN% - 1
@@ -50,10 +50,10 @@
 480 DIM P%(2,1) : REM random points
 
 490 REM == generate samples ==
-500 FOR I = 0 TO NS - 1
+500 FOR I = 0 TO NS% - 1
 510   REM -- adaptive quota sampling --
 520   REM -- pick class based on remaining samples --
-530   P% = RND(1) * (NS - I)
+530   P% = RND(1) * (NS% - I)
 540   CS = 0: J =0
 550   CS = CS + RK%(J)
 560   K = J: J = J + 1
@@ -77,7 +77,7 @@
 
 740 REM == count samples of each class ==
 750 DIM CT%(KN% - 1)
-760 FOR I = 0 TO NS - 1
+760 FOR I = 0 TO NS% - 1
 770   K = DS%(I,2)
 780   CT%(K) = CT%(K) + 1
 790 NEXT
@@ -135,23 +135,23 @@
 1270 PRINT D$;"DELETE DATA"
 1280 PRINT D$;"OPEN DATA"
 1290 PRINT D$;"WRITE DATA"
-1300 PRINT NS
-1310 FOR I = 0 TO NS - 1
+1300 PRINT NS%
+1310 FOR I = 0 TO NS% - 1
 1320   FOR J = 0 TO 2
 1330     PRINT DS%(I,J)
 1340   NEXT J
 1350 NEXT I
 1360 PRINT D$;"CLOSE DATA"
-1370 PRINT "DATA SAVED."
+1370 PRINT "DATA SAVED. YAY!"
 1380 RETURN
 
 1390 REM == view data from disk (not executed) == 
 1400 D$ = CHR$(4)
 1410 PRINT D$;"OPEN DATA"
 1420 PRINT D$;"READ DATA"
-1430 INPUT NS
-1440 PRINT NS
-1450 FOR I = 0 TO NS - 1
+1430 INPUT NS%
+1440 PRINT NS%
+1450 FOR I = 0 TO NS% - 1
 1460   FOR J = 0 TO 2
 1470     INPUT V
 1480     PRINT V;
