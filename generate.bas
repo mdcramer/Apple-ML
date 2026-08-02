@@ -14,8 +14,8 @@
 130 REM == Hyperparameters ==
 140 KN% = 2: REM # of classes
 150 DIM KN%(KN% - 1): REM # of samples for each class
-160 KN%(0) = 5
-170 KN%(1) = 5
+160 KN%(0) = 25
+170 KN%(1) = 50
 180 REM -- Generators --
 190 REM -- class --> mu-X0, mu-X1, sig-X0, sig-X1, rho --
 200 DIM GE(KN% - 1,5)

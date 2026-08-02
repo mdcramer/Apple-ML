@@ -9,7 +9,7 @@ This is a K-Means clustering machine learning implementation written in Applesof
 ## Development Workflow
 
 - **Editor**: Visual Studio Code with the [Applesoft BASIC extension](https://marketplace.visualstudio.com/items?itemName=Applesoft) on Windows 11
-- **Emulator**: [AppleWin](https://github.com/AppleWin/AppleWin) — primary development loop; test programs here before hardware transfer
+- **Emulator**: [AppleWin](https://github.com/AppleWin/AppleWin) — primary development loop; test programs here before hardware transfer; to get the code into the emulator, copy all the code from Visual Studio and then `Shift + Insert` to paste into the emulator.
 - **Hardware transfer**: [ADTPro](https://adtpro.com/) transfers floppy disk images from Windows laptop to the physical Apple ]\[+
 - **Version control**: Commits and pushes handled by user via GitHub Desktop — do not `git commit` or `git push`
 
